@@ -7,22 +7,15 @@ const EventEmitter  = require('events');
  * @param {[type]} port
  * @param {[type]} options
  */
-function Serial(port, options){
+function Serial(port, options) {
+  EventEmitter.call(this);
   var self = this;
-  options = options || { 
-    baudRate: 9600,
-    autoOpen: false
-  };
+  options = options || { baudRate: 9600, autoOpen: false };
   const SerialPort = require('serialport');
   this.device = new SerialPort(port, options);
-  this.device.on('close', function() {
-    self.emit('disconnect', self.device);
-    self.device = null;
-  });
-  EventEmitter.call(this);
-  return this;
-};
-
+  this.device.on('close', function (err) { self.emit('disconnect', self.device, err); }); 
+  this.device.on('error', function (err) { self.lastError = err; }); 
+}
 util.inherits(Serial, EventEmitter);
 
 /**
@@ -52,29 +45,20 @@ Serial.prototype.write = function(data, callback){
  * @param  {int}      timeout   [allow manual timeout for emulated COM ports (bluetooth, ...)]
  * @return {[type]} [description]
  */
-Serial.prototype.close = function(callback, timeout) {
-
-  var self = this;
-
-  this.device.drain(function() {
-
-    self.device.flush(function(err) {
-
-      setTimeout(function() {
-
-        err ? callback && callback(err, self.device) : self.device && self.device.close(function(err) {
-          self.device = null;
-          return callback && callback(err, self.device);
-        });
-
-      }, "number" === typeof timeout && 0 < timeout ? timeout : 0);
-
+Serial.prototype.close = function (callback, timeout) {
+  var device = this.device;
+  var done = function (err) { callback && callback(err || null); };
+  if (!device || !device.isOpen) { process.nextTick(done); return this; }   // drain would wait forever otherwise
+  device.drain(function (err) {
+    if (err || !device.isOpen) return done(err);
+    device.flush(function (err) {
+      setTimeout(function () {
+        if (!device.isOpen) return done(err);
+        device.close(function (closeErr) { done(err || closeErr); });
+      }, typeof timeout === 'number' && timeout > 0 ? timeout : 0);
     });
-
   });
-
   return this;
-
 };
 
 /**

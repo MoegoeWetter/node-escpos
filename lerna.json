@@ -1,13 +1,8 @@
 {
-  "packages": [
-    "packages/*"
-  ],
-  "version": "1.1.1",
+  "packages": ["packages/*"],
+  "version": "1.2.0",
   "publish": {
-    "ignoreChanges": [
-      "ignored-file",
-      "*.md"
-    ],
+    "ignoreChanges": ["ignored-file", "*.md"],
     "message": "chore(release): publish",
     "registry": "http://unity.gppos.net:4227"
   }
