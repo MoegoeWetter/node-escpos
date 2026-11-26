@@ -1,6 +1,6 @@
 {
   "name": "@gaap/escpos-console",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "console adapter for escpos",
   "main": "index.js",
   "scripts": {
